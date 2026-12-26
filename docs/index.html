@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Родинне дерево</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#101914;color:#f7f4e8;font:17px/1.55 system-ui;text-align:center}
+main{max-width:24em;padding:2rem}
+h1{font:normal clamp(2rem,7vw,3rem) Georgia,serif;margin:1rem 0}
+p{color:#c1cfc4;margin:0}
+svg{color:#cebb87}
+</style>
+<main>
+<svg width="80" height="92" viewBox="0 0 80 92" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+<path d="M40 86V34M40 65Q19 59 13 40M40 56Q61 50 67 31M30 86H50M40 34Q22 20 40 3Q58 20 40 34ZM17 48Q0 45 3 23Q23 26 17 48ZM63 39Q80 36 77 14Q57 17 63 39Z"/>
+<rect x="46" y="68" width="22" height="18" rx="4"/><path d="M51 68v-5a6 6 0 0 1 12 0v5M57 76v3"/>
+</svg>
+<h1>Родинне дерево</h1>
+<p role="status">Відкрийте повне посилання, яке вам надіслали. Воно містить ключ доступу.</p>
+<noscript>Для перегляду увімкніть JavaScript.</noscript>
+</main>
+<script>
+async function openTree() {
+  const status = document.querySelector('p')
+  const token = location.hash.slice(1)
+  if (!token) return
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    status.textContent = 'Перевірте, чи скопіювали посилання повністю.'
+    return
+  }
+  status.textContent = 'Відкриваємо альбом…'
+  try {
+    const raw = atob(token.replace(/-/g, '+').replace(/_/g, '/') + '=')
+    const key = await crypto.subtle.importKey('raw', Uint8Array.from(raw, c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt'])
+    const response = await fetch('./tree.bin', {cache:'no-cache',referrerPolicy:'no-referrer'})
+    if (!response.ok) throw Error()
+    const data = new Uint8Array(await response.arrayBuffer())
+    const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
+    document.open()
+    document.write(new TextDecoder().decode(plain))
+    document.close()
+  } catch (e) {
+    status.textContent = e.name === 'OperationError'
+      ? 'Ключ не підходить. Попросіть надіслати актуальне посилання.'
+      : 'Не вдалося завантажити дерево. Оновіть сторінку або відкрийте посилання в іншому браузері.'
+  }
+}
+openTree()
+</script>
+</html>
